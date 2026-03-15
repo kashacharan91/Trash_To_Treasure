@@ -1,0 +1,179 @@
+const logger = require('./logger');
+
+class MockClient {
+  constructor(db) {
+    this.db = db;
+  }
+
+  async query(text, params = []) {
+    logger.info(`Mock DB Query: ${text} | Params: ${JSON.stringify(params)}`);
+    
+    const lowerText = text.toLowerCase().trim();
+
+    // Mock Users table
+    if (!this.db.users) this.db.users = [];
+
+    if (lowerText.startsWith('select id from users where email = $1 or phone_number = $2')) {
+      const user = this.db.users.find(u => u.email === params[0] || u.phone_number === params[1]);
+      return { rows: user ? [user] : [] };
+    }
+
+    if (lowerText.startsWith('select * from users where email = $1 or phone_number = $2')) {
+      const user = this.db.users.find(u => u.email === params[0] || u.phone_number === params[1]);
+      return { rows: user ? [user] : [] };
+    }
+
+    if (lowerText.startsWith('insert into users')) {
+      // Very crude insert parser
+      const user = {
+        id: params[0],
+        email: params[1],
+        phone_number: params[2],
+        password_hash: params[3],
+        first_name: params[4],
+        last_name: params[5],
+        city: params[6],
+        latitude: params[7],
+        longitude: params[8],
+        role: params[9],
+        is_verified: params[10],
+        current_points: 0,
+        total_points_earned: 0,
+        total_plastic_kg: 0
+      };
+      this.db.users.push(user);
+      return { rows: [user] };
+    }
+
+    if (lowerText.includes('update users set current_points = current_points + $1')) {
+      const user = this.db.users.find(u => u.id === params[1]);
+      if (user) {
+        user.current_points = (user.current_points || 0) + params[0];
+        user.total_points_earned = (user.total_points_earned || 0) + params[0];
+      }
+      return { rows: user ? [user] : [] };
+    }
+
+    if (lowerText.startsWith('insert into transactions')) {
+      const transaction = {
+        id: 'tx_' + Date.now(),
+        user_id: params[0],
+        points_transacted: params[1],
+        transaction_type: params[2],
+        reference_type: params[3],
+        description: params[4],
+        timestamp: new Date()
+      };
+      this.db.transactions.unshift(transaction);
+      return { rows: [transaction] };
+    }
+
+    if (lowerText.includes('on conflict (user_id) do update set total_plastic_kg')) {
+      // Very basic impact metrics update
+      let metric = this.db.impact_metrics.find(m => m.user_id === params[0]);
+      if (!metric) {
+        metric = {
+          user_id: params[0],
+          total_plastic_kg: params[1],
+          co2_saved_kg: params[2],
+          energy_saved_kwh: params[3],
+          trees_saved: params[4],
+          water_saved_liters: params[5]
+        };
+        this.db.impact_metrics.push(metric);
+      } else {
+        metric.total_plastic_kg = (parseFloat(metric.total_plastic_kg) || 0) + parseFloat(params[1]);
+        metric.co2_saved_kg = (parseFloat(metric.co2_saved_kg) || 0) + parseFloat(params[2]);
+        metric.energy_saved_kwh = (parseFloat(metric.energy_saved_kwh) || 0) + parseFloat(params[3]);
+        metric.trees_saved = (parseFloat(metric.trees_saved) || 0) + parseFloat(params[4]);
+        metric.water_saved_liters = (parseFloat(metric.water_saved_liters) || 0) + parseFloat(params[5]);
+      }
+      return { rows: [metric] };
+    }
+
+    if (lowerText.startsWith('update users set last_login_at = now()')) {
+      return { rows: [] };
+    }
+
+    if (lowerText.includes('select first_name || \' \' || last_name as name')) {
+      return { rows: [
+        { name: 'Sarah Green', points: 5420, collected: 135.5, initials: 'SG' },
+        { name: 'Mike Ocean', points: 4890, collected: 122.0, initials: 'MO' },
+        { name: 'Emma Earth', points: 4560, collected: 114.0, initials: 'EE' },
+        { name: 'Leo Leaf', points: 4200, collected: 105.0, initials: 'LL' },
+        { name: 'Aria Air', points: 3850, collected: 96.2, initials: 'AA' },
+      ] };
+    }
+
+    if (lowerText.includes('select id, badge_type, badge_name, description, icon_url, earned_at from user_badges')) {
+      return { rows: [
+        { id: 'b1', badge_type: 'streak', badge_name: 'First Week Warrior', description: 'Active for 7 days', icon_url: '🏅', earned_at: new Date() }
+      ] };
+    }
+
+    if (lowerText.includes('select total_plastic_kg, co2_saved_kg, energy_saved_kwh, trees_saved, water_saved_liters')) {
+      const stats = this.db.impact_metrics.find(m => m.user_id === params[0]) || {
+        total_plastic_kg: 12.5,
+        co2_saved_kg: 31.25,
+        energy_saved_kwh: 1.25,
+        trees_saved: 0.012,
+        water_saved_liters: 25000
+      };
+      return { rows: [stats] };
+    }
+
+    if (lowerText.includes('select id, points_transacted, transaction_type, reference_type, description, timestamp')) {
+      const trans = this.db.transactions.filter(t => t.user_id === params[0])
+        .slice(0, params[1] || 5);
+      return { rows: trans.length > 0 ? trans : [
+        { id: '1', points_transacted: 50, transaction_type: 'credit', reference_type: 'collection', description: 'Collected 2.5kg Plastic', timestamp: new Date() },
+        { id: '2', points_transacted: 100, transaction_type: 'credit', reference_type: 'badge', description: 'Unlocked First Week Warrior', timestamp: new Date(Date.now() - 86400000) }
+      ] };
+    }
+
+    if (lowerText.includes('select id, email, phone_number, first_name, last_name, profile_image_url')) {
+      const user = this.db.users.find(u => u.id === params[0]);
+      return { rows: user ? [user] : [{
+        id: params[0],
+        email: 'user@example.com',
+        first_name: 'Eco',
+        last_name: 'Warrior',
+        total_points_earned: 1250,
+        current_points: 1250,
+        total_plastic_kg: 45.5,
+      }] };
+    }
+
+    return { rows: [] };
+  }
+
+  release() {
+    // No-op
+  }
+}
+
+class MockPool {
+  constructor() {
+    this.db = {
+      users: [],
+      transactions: [],
+      impact_metrics: []
+    };
+    logger.info('Initialized Mock Database Pool with Extended Support');
+  }
+
+  async connect() {
+    return new MockClient(this.db);
+  }
+
+  async query(text, params = []) {
+    const client = await this.connect();
+    return client.query(text, params);
+  }
+
+  on(event, callback) {
+    // No-op for events
+  }
+}
+
+module.exports = { MockPool };

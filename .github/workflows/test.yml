@@ -1,0 +1,49 @@
+name: Test Deployment
+
+on:
+  push:
+    branches: [ develop ]
+  pull_request:
+    branches: [ develop ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: plastic_recycle_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+      
+      - name: Install Backend Dependencies
+        run: cd backend && npm install
+      
+      - name: Run Database Migrations
+        run: cd backend && npm run migrate
+        env:
+          DB_HOST: localhost
+          DB_NAME: plastic_recycle_test
+      
+      - name: Run Tests
+        run: cd backend && npm test
+        env:
+          NODE_ENV: test
+          DB_HOST: localhost
+          DB_NAME: plastic_recycle_test
+          REDIS_HOST: localhost
