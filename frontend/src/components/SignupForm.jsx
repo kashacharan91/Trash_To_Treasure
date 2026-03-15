@@ -31,7 +31,11 @@ export default function SignupForm() {
       toast.success('Registration successful! Please login.');
       window.location.href = '/login';
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Registration failed. Please try again.');
+      console.error('Registration error:', error);
+      const errorMsg = error.response?.data?.error || 
+                       error.response?.data?.errors?.[0]?.msg || 
+                       'Registration failed. Please try again.';
+      toast.error(errorMsg);
     } finally {
       setLoading(false);
     }
