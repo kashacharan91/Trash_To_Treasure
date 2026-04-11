@@ -10,10 +10,15 @@ router.post('/submit', authenticateToken, async (req, res) => {
     const userId = req.user.id;
     const pointsEarned = Math.round(weight * 10);
 
-    // 1. Update User Points
+    // 1. Update User Points and Stats
     await pool.query(
-      'UPDATE users SET current_points = current_points + $1, total_points_earned = total_points_earned + $1 WHERE id = $2',
-      [pointsEarned, userId]
+      `UPDATE users 
+       SET current_points = current_points + $1, 
+           total_points_earned = total_points_earned + $1,
+           total_plastic_kg = total_plastic_kg + $2,
+           submissions_count = submissions_count + 1
+       WHERE id = $3`,
+      [pointsEarned, weight, userId]
     );
 
     // 2. Log Transaction
@@ -48,7 +53,7 @@ router.post('/submit', authenticateToken, async (req, res) => {
     });
   } catch (error) {
     console.error('Error submitting plastic:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: `${error.message} \n ${error.stack}` });
   }
 });
 

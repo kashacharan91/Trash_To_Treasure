@@ -9,10 +9,11 @@ const nodemailer = require('nodemailer');
 
 let twilioClient;
 try {
-  if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_ACCOUNT_SID.startsWith('AC')) {
-    twilioClient = Twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  if (sid && sid.startsWith('AC') && !sid.includes('000000')) {
+    twilioClient = Twilio(sid, process.env.TWILIO_AUTH_TOKEN);
   } else {
-    logger.warn('Twilio Account SID is invalid or missing. SMS features will be disabled.');
+    logger.warn('Twilio Account SID is invalid or placeholder. SMS features will be disabled.');
   }
 } catch (error) {
   logger.error('Failed to initialize Twilio client:', error.message);

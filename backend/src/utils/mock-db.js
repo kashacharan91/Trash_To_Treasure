@@ -45,16 +45,31 @@ class MockClient {
       return { rows: [user] };
     }
 
-    if (lowerText.includes('update users set current_points = current_points + $1')) {
-      const user = this.db.users.find(u => u.id === params[1]);
-      if (user) {
-        user.current_points = (user.current_points || 0) + params[0];
-        user.total_points_earned = (user.total_points_earned || 0) + params[0];
+    // Remove tabs and excessive spaces to make matching easier
+    const normalizedText = lowerText.replace(/\s+/g, ' ');
+
+    if (normalizedText.includes('update users set current_points = current_points + $1')) {
+      // In the old query, id was params[1]. In the new one, it's params[2]. Support both.
+      const userId = params.length > 2 ? params[2] : params[1];
+      const weight = params.length > 2 ? params[1] : 0;
+      
+      let user = this.db.users.find(u => u.id === userId);
+      if (!user) {
+        // Auto-create user if missing (for dev resilience)
+        user = { id: userId, current_points: 0, total_points_earned: 0, first_name: 'Eco', last_name: 'Warrior', total_plastic_kg: 0, submissions_count: 0 };
+        this.db.users.push(user);
       }
-      return { rows: user ? [user] : [] };
+      user.current_points = (user.current_points || 0) + params[0];
+      user.total_points_earned = (user.total_points_earned || 0) + params[0];
+      
+      if (weight > 0) {
+        user.total_plastic_kg = (parseFloat(user.total_plastic_kg) || 0) + parseFloat(weight);
+        user.submissions_count = (user.submissions_count || 0) + 1;
+      }
+      return { rows: [user] };
     }
 
-    if (lowerText.startsWith('insert into transactions')) {
+    if (normalizedText.startsWith('insert into transactions')) {
       const transaction = {
         id: 'tx_' + Date.now(),
         user_id: params[0],
@@ -68,26 +83,24 @@ class MockClient {
       return { rows: [transaction] };
     }
 
-    if (lowerText.includes('on conflict (user_id) do update set total_plastic_kg')) {
-      // Very basic impact metrics update
+    if (normalizedText.includes('on conflict (user_id) do update set total_plastic_kg')) {
       let metric = this.db.impact_metrics.find(m => m.user_id === params[0]);
       if (!metric) {
         metric = {
           user_id: params[0],
-          total_plastic_kg: params[1],
-          co2_saved_kg: params[2],
-          energy_saved_kwh: params[3],
-          trees_saved: params[4],
-          water_saved_liters: params[5]
+          total_plastic_kg: 0,
+          co2_saved_kg: 0,
+          energy_saved_kwh: 0,
+          trees_saved: 0,
+          water_saved_liters: 0
         };
         this.db.impact_metrics.push(metric);
-      } else {
-        metric.total_plastic_kg = (parseFloat(metric.total_plastic_kg) || 0) + parseFloat(params[1]);
-        metric.co2_saved_kg = (parseFloat(metric.co2_saved_kg) || 0) + parseFloat(params[2]);
-        metric.energy_saved_kwh = (parseFloat(metric.energy_saved_kwh) || 0) + parseFloat(params[3]);
-        metric.trees_saved = (parseFloat(metric.trees_saved) || 0) + parseFloat(params[4]);
-        metric.water_saved_liters = (parseFloat(metric.water_saved_liters) || 0) + parseFloat(params[5]);
       }
+      metric.total_plastic_kg = (parseFloat(metric.total_plastic_kg) || 0) + parseFloat(params[1]);
+      metric.co2_saved_kg = (parseFloat(metric.co2_saved_kg) || 0) + parseFloat(params[2]);
+      metric.energy_saved_kwh = (parseFloat(metric.energy_saved_kwh) || 0) + parseFloat(params[3]);
+      metric.trees_saved = (parseFloat(metric.trees_saved) || 0) + parseFloat(params[4]);
+      metric.water_saved_liters = (parseFloat(metric.water_saved_liters) || 0) + parseFloat(params[5]);
       return { rows: [metric] };
     }
 

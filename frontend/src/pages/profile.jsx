@@ -33,12 +33,19 @@ export default function Profile() {
 
   const fetchUserStats = async () => {
     try {
-      const { data } = await apiClient.get(`/users/${user.id}/stats`);
+      // First try to use the updated user profile from the database
+      const { data: profileData } = await apiClient.get(`/users/${user.id}`);
+      
       setStats({
-        total_points: user.total_points_earned || 0,
-        plastic_kg: user.total_plastic_kg || 0,
-        collections: user.submissions_count || 0
+        total_points: profileData.total_points_earned || user.total_points_earned || 0,
+        plastic_kg: parseFloat(profileData.total_plastic_kg) || parseFloat(user.total_plastic_kg) || 0,
+        collections: profileData.submissions_count || user.submissions_count || 0
       });
+      
+      // Update store so it is fresh across other pages
+      if (profileData) {
+        setUser({ ...user, ...profileData });
+      }
     } catch (error) {
       console.error('Failed to fetch stats:', error);
     }

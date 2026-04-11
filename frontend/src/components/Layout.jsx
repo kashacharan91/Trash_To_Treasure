@@ -31,7 +31,7 @@ export default function Layout({ children }) {
               <span className="text-2xl">♻️</span>
             </div>
             <span className="text-2xl font-bold bg-gradient-to-r from-emerald-600 to-emerald-800 bg-clip-text text-transparent">
-              EcoCollect
+              Trash-To-Treasure
             </span>
           </Link>
 
@@ -151,7 +151,7 @@ export default function Layout({ children }) {
               <div className="h-8 w-8 bg-emerald-500 rounded-lg flex items-center justify-center">
                 <span className="text-xl">♻️</span>
               </div>
-              <span className="text-xl font-bold text-gray-900 tracking-tight">EcoCollect</span>
+              <span className="text-xl font-bold text-gray-900 tracking-tight">Trash-To-Treasure</span>
             </div>
             
             <div className="flex flex-wrap justify-center gap-x-8 gap-y-4 mb-8 md:mb-0">
@@ -162,7 +162,7 @@ export default function Layout({ children }) {
             </div>
 
             <p className="text-sm text-gray-400">
-              &copy; 2026 EcoCollect &middot; All rights reserved.
+              &copy; 2026 Trash-To-Treasure &middot; All rights reserved.
             </p>
           </div>
         </div>

@@ -24,14 +24,18 @@ try {
   });
 
   actualClient.on('error', (err) => {
-    logger.error('Redis actual component error:', err.message);
-    useMock = true;
+    if (!useMock) {
+      logger.error('Redis connection failed, falling back to MockRedis:', err.message || 'Connection refused');
+      useMock = true;
+    }
   });
 
   if (process.env.NODE_ENV !== 'test') {
     actualClient.connect().catch(err => {
-      logger.error('Redis failed to connect initially:', err.message);
-      useMock = true;
+      if (!useMock) {
+        logger.error('Redis failed to connect initially:', err.message || 'Connection refused');
+        useMock = true;
+      }
     });
   }
 } catch (err) {

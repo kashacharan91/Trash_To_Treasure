@@ -54,7 +54,7 @@ export default function Dashboard() {
       const transactions = Array.isArray(transRes.data) ? transRes.data : [];
       setActivity(transactions.map(t => ({
         title: t.description || (t.transaction_type === 'credit' ? 'Points Earned' : 'Points Redeemed'),
-        location: t.reference_type || 'EcoCollect',
+        location: t.reference_type || 'Trash-To-Treasure',
         time: formatDistanceToNow(new Date(t.timestamp), { addSuffix: true }),
         points: (t.transaction_type === 'credit' ? '+' : '-') + t.points_transacted,
         type: t.transaction_type,

@@ -11,6 +11,7 @@ export default function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showSimulation, setShowSimulation] = useState(false);
   const { login } = useAuthStore();
 
   const handleSubmit = async (e) => {
@@ -36,9 +37,11 @@ export default function LoginForm() {
     }
     setLoading(true);
     try {
+      console.log('Initiating Google Login via Firebase...');
       const result = await signInWithPopup(auth, googleProvider);
       const user = result.user;
       
+      console.log('Firebase user retrieved:', user.email);
       const { data } = await apiClient.post('/auth/google-auth', {
         googleId: user.uid,
         email: user.email,
@@ -52,7 +55,41 @@ export default function LoginForm() {
       window.location.href = '/dashboard';
     } catch (error) {
       console.error('Google Auth Error:', error);
-      toast.error(error.response?.data?.error || 'Google Login failed.');
+      
+      // Check for specific Firebase configuration error
+      if (error.code === 'auth/configuration-not-found' || error.code === 'auth/operation-not-allowed') {
+        toast.error('Firebase Auth is not configured. Simulation mode enabled.');
+        setShowSimulation(true);
+      } else {
+        toast.error(error.response?.data?.error || error.message || 'Google Login failed.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const simulateGoogleLogin = async () => {
+    setLoading(true);
+    try {
+      toast.loading('Simulating Google Auth...', { id: 'sim-auth' });
+      
+      // Simulated Google Profile
+      const mockUser = {
+        googleId: 'google-sim-' + Math.floor(Math.random() * 1000000),
+        email: 'eco-warrior@example.com',
+        firstName: 'Eco',
+        lastName: 'Warrior',
+        profileImage: 'https://ui-avatars.com/api/?name=Eco+Warrior&background=10b981&color=fff'
+      };
+
+      const { data } = await apiClient.post('/auth/google-auth', mockUser);
+      
+      login(data.user, data.token, data.refreshToken);
+      toast.success('Simulation Successful! Welcome back.', { id: 'sim-auth' });
+      window.location.href = '/dashboard';
+    } catch (error) {
+       console.error('Simulation Error:', error);
+       toast.error('Simulation failed: ' + (error.response?.data?.error || error.message), { id: 'sim-auth' });
     } finally {
       setLoading(false);
     }
@@ -131,6 +168,16 @@ export default function LoginForm() {
             <span className="text-xl">Google</span>
             <span className="text-gray-400 group-hover:text-emerald-500 transition-colors">→</span>
           </button>
+
+          {showSimulation && (
+            <button
+              onClick={simulateGoogleLogin}
+              className="mt-4 w-full py-3 bg-amber-50 border-2 border-amber-100 text-amber-700 rounded-2xl font-bold flex items-center justify-center space-x-2 hover:bg-amber-100 transition-all text-sm"
+            >
+              <span>🛠️</span>
+              <span>Sign in with Mock Google (Dev Mode)</span>
+            </button>
+          )}
         </div>
 
         <div className="mt-8 pt-8 border-t border-gray-50 text-center">
