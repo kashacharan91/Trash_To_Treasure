@@ -63,6 +63,17 @@ plastic-recycle-platform/
 
 ## 🏁 Getting Started
 
-1.  **Clone the Repo**: `git clone https://github.com/kashacharan/Trash_To_Treasure.git`
-2.  **Setup Backend**: Navigate to `/backend`, run `npm install`, and configure `.env`.
-3.  **Setup Frontend**: Navigate to `/frontend`, run `npm install`, and start with `npm run dev`.
+### Quick Start (All Services)
+You can now start all services (Backend, Frontend, and AI) with a single command from the root folder:
+
+```powershell
+npm install
+npm start
+```
+
+### Manual Setup
+Or you can run them individually:
+
+1.  **Setup Backend**: Navigate to `/backend`, run `npm install`, and `npm run dev`.
+2.  **Setup Frontend**: Navigate to `/frontend`, run `npm install`, and `npm run dev`.
+3.  **Setup AI**: Navigate to `/ai-services` and run `python app.py`.
