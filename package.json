@@ -1,0 +1,18 @@
+{
+    "name": "trash-to-treasure-root",
+    "version": "1.0.0",
+    "description": "Root management for Plastic Recycle Platform",
+    "scripts": {
+        "install-all": "npm install --prefix backend && npm install --prefix frontend",
+        "dev:backend": "npm run dev --prefix backend",
+        "dev:frontend": "npm run dev --prefix frontend",
+        "dev:ai": "cd ai-services && python app.py",
+        "start": "npx concurrently \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:ai\""
+    },
+    "devDependencies": {
+        "concurrently": "^8.2.2"
+    },
+    "dependencies": {
+        "docx": "^8.5.0"
+    }
+}
