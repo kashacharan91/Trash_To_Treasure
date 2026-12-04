@@ -1,161 +1,106 @@
-<<<<<<< HEAD
-# Trash To Treasure: Plastic Recycle Platform
+# Trash To Treasure: Plastic Recycling Platform
 
-Trash To Treasure is a comprehensive digital ecosystem designed to incentivize and streamline plastic recycling. The platform connects users, collection centers, and recyclers, providing a transparent and rewarding experience for environmental sustainability.
+Trash To Treasure is a web platform concept for making plastic recycling easier to track and rewarding for participants. It brings together a Next.js web app, a Node.js API, and a small Python service for plastic-related image analysis and environmental impact estimates.
 
-## 🚀 How the Project Works
+> **Prototype note:** The AI service currently returns mock plastic-type predictions. Replace it with a trained model before using its results for real-world decisions.
 
-The platform operates through a multi-layered architecture:
-1.  **User Participation**: Users can track their plastic disposal, find nearby collection centers, and earn rewards based on the weight and type of plastic recycled.
-2.  **Collection & Validation**: Collection centers verify the submissions. Smart IoT bins or manual entry systems log the data into the backend.
-3.  **AI Analysis**: The platform uses AI services to classify plastic types and optimize collection routes.
-4.  **Reward System**: A secure reward mechanism (points or currency) is integrated, allowing users to redeem benefits.
-5.  **Analytics**: For administrators and environmentalists, the platform provides real-time data on recycling trends and impact.
+## Project approach
 
----
+The platform is designed around this flow:
 
-## 🛠️ Technology Stack
+1. A participant signs in and records a plastic collection through the web app.
+2. The backend receives the collection and handles the related user, collection-center, and rewards data.
+3. The Python service can provide a plastic-type estimate, a basic image-based fraud check, and an estimated environmental impact.
+4. The platform tracks recycling activity and points so participants can review progress and rewards.
+5. Dashboards and related pages present activity and impact information.
 
-### 🖥️ Frontend (Web & Mobile Experience)
-Built with **Next.js** for a high-performance, SEO-friendly React application.
+The repository includes frontend pages for collection, dashboards, rewards, a leaderboard, profiles, and NGO participation, plus backend API routes for users, plastic, centers, rewards, analytics, campaigns, and gamification.
 
--   **Framework**: [Next.js](https://nextjs.org/) (React)
--   **State Management**: [Zustand](https://github.com/pmndrs/zustand)
--   **Styling**: [TailwindCSS](https://tailwindcss.com/)
--   **Animations**: [Framer Motion](https://www.framer.com/motion/)
--   **Charts & Visuals**: [Recharts](https://recharts.org/)
--   **Maps Integration**: [Google Maps API](https://console.cloud.google.com/google/maps-apis)
--   **Auth & Real-time**: [Firebase](https://firebase.google.com/)
--   **PWA Support**: [Next-PWA](https://github.com/shadowwalker/next-pwa) (Mobile-ready)
--   **Form Handling**: [React Hook Form](https://react-hook-form.com/)
+## Technology
 
-### ⚙️ Backend (API & Business Logic)
-A robust **Node.js** microservices-oriented architecture.
+- **Frontend:** Next.js 14, React 18, Tailwind CSS, Zustand, Axios, React Hook Form, Recharts, Firebase, and Google Maps React API.
+- **Backend:** Node.js 18+, Express, PostgreSQL (`pg`), Sequelize, Redis, RabbitMQ/Bull, JWT/Passport, and Pino logging.
+- **AI service:** Python, Flask, NumPy, OpenCV, and Pillow.
+- **Developer tools:** npm, Jest, ESLint, Nodemon, and Prettier.
 
--   **Runtime**: [Node.js](https://nodejs.org/) (Express.js Framework)
--   **Database**: [PostgreSQL](https://www.postgresql.org/) with [Sequelize ORM](https://sequelize.org/)
--   **Caching**: [Redis](https://redis.io/)
--   **Message Broker**: [RabbitMQ](https://www.rabbitmq.com/) (amqplib) & [Bull](https://optimalbits.github.io/bull/)
--   **Authentication**: JWT & Passport.js (Google OAuth 2.0)
--   **Infrastructure**: [AWS SDK](https://aws.amazon.com/sdk-for-javascript/) (S3 Storage)
--   **Payments**: [Razorpay](https://razorpay.com/)
--   **Communications**: [Twilio](https://www.twilio.com/) (SMS) & [Nodemailer](https://nodemailer.com/) (Email)
--   **Logging**: [Pino](https://getpino.io/)
-
-### 🤖 Specialized Modules
--   **Admin Dashboard**: Dedicated portal for managing operations.
--   **AI Services**: Machine learning models for plastic image classification and optimization.
--   **IoT Integration**: Logic for connecting smart recycling hardware to the cloud.
--   **Docker**: Containerized deployment for consistent environments.
-
----
-
-## 🏗️ Project Structure
+## Project layout
 
 ```text
-plastic-recycle-platform/
-├── admin-dashboard/    # Management interface
-├── ai-services/        # ML/AI logic
-├── backend/            # Core API (Node.js/Express)
-├── frontend/           # User dashboard (Next.js)
-├── iot-integration/    # Hardware connectivity
-└── docker/             # Infrastructure configuration
+backend/       Express API, database schema, and environment example
+frontend/      Next.js web application
+ai-services/  Flask image-analysis and impact endpoints
+docker/        Docker and Nginx configuration
+docs/          Project documentation
 ```
 
-## 🏁 Getting Started
+## Download the project
 
-### Quick Start (All Services)
-You can now start all services (Backend, Frontend, and AI) with a single command from the root folder:
+Install Git, then clone the repository and move into its directory:
 
 ```powershell
-npm install
+git clone https://github.com/kashacharan91/Trash_To_Treasure.git
+cd Trash_To_Treasure
+```
+
+To pull the latest changes later, run this from the cloned repository:
+
+```powershell
+git pull
+```
+
+## Run locally
+
+### Prerequisites
+
+- Node.js 18 or newer and npm 9 or newer
+- Python and pip
+- PostgreSQL and Redis if you want to use those services instead of the backend's mock fallbacks
+
+### 1. Install JavaScript dependencies
+
+From the repository root:
+
+```powershell
+npm run install-all
+```
+
+This installs the backend and frontend dependencies.
+
+### 2. Configure the backend
+
+Create a local environment file from the example:
+
+```powershell
+Copy-Item backend\.env.example backend\.env
+```
+
+Edit `backend\.env` for your local database, service URLs, and any integrations you plan to use. Do not commit real credentials. The database schema is in `backend\schema.sql`.
+
+### 3. Install Python dependencies
+
+From the repository root:
+
+```powershell
+python -m pip install Flask numpy opencv-python Pillow
+```
+
+### 4. Start the services
+
+Start the backend, frontend, and AI service together:
+
+```powershell
 npm start
 ```
 
-### Manual Setup
-Or you can run them individually:
+The frontend runs on port `3001`, the backend on port `3000`, and the AI service on port `5000` by default. To run one service separately, use `npm run dev:backend`, `npm run dev:frontend`, or `npm run dev:ai` from the root.
 
-1.  **Setup Backend**: Navigate to `/backend`, run `npm install`, and `npm run dev`.
-2.  **Setup Frontend**: Navigate to `/frontend`, run `npm install`, and `npm run dev`.
-3.  **Setup AI**: Navigate to `/ai-services` and run `python app.py`.
-=======
-# Trash To Treasure: Plastic Recycle Platform
-
-Trash To Treasure is a comprehensive digital ecosystem designed to incentivize and streamline plastic recycling. The platform connects users, collection centers, and recyclers, providing a transparent and rewarding experience for environmental sustainability.
-
-## 🚀 How the Project Works
-
-The platform operates through a multi-layered architecture:
-1.  **User Participation**: Users can track their plastic disposal, find nearby collection centers, and earn rewards based on the weight and type of plastic recycled.
-2.  **Collection & Validation**: Collection centers verify the submissions. Smart IoT bins or manual entry systems log the data into the backend.
-3.  **AI Analysis**: The platform uses AI services to classify plastic types and optimize collection routes.
-4.  **Reward System**: A secure reward mechanism (points or currency) is integrated, allowing users to redeem benefits.
-5.  **Analytics**: For administrators and environmentalists, the platform provides real-time data on recycling trends and impact.
-
----
-
-## 🛠️ Technology Stack
-
-### 🖥️ Frontend (Web & Mobile Experience)
-Built with **Next.js** for a high-performance, SEO-friendly React application.
-
--   **Framework**: [Next.js](https://nextjs.org/) (React)
--   **State Management**: [Zustand](https://github.com/pmndrs/zustand)
--   **Styling**: [TailwindCSS](https://tailwindcss.com/)
--   **Animations**: [Framer Motion](https://www.framer.com/motion/)
--   **Charts & Visuals**: [Recharts](https://recharts.org/)
--   **Maps Integration**: [Google Maps API](https://console.cloud.google.com/google/maps-apis)
--   **Auth & Real-time**: [Firebase](https://firebase.google.com/)
--   **PWA Support**: [Next-PWA](https://github.com/shadowwalker/next-pwa) (Mobile-ready)
--   **Form Handling**: [React Hook Form](https://react-hook-form.com/)
-
-### ⚙️ Backend (API & Business Logic)
-A robust **Node.js** microservices-oriented architecture.
-
--   **Runtime**: [Node.js](https://nodejs.org/) (Express.js Framework)
--   **Database**: [PostgreSQL](https://www.postgresql.org/) with [Sequelize ORM](https://sequelize.org/)
--   **Caching**: [Redis](https://redis.io/)
--   **Message Broker**: [RabbitMQ](https://www.rabbitmq.com/) (amqplib) & [Bull](https://optimalbits.github.io/bull/)
--   **Authentication**: JWT & Passport.js (Google OAuth 2.0)
--   **Infrastructure**: [AWS SDK](https://aws.amazon.com/sdk-for-javascript/) (S3 Storage)
--   **Payments**: [Razorpay](https://razorpay.com/)
--   **Communications**: [Twilio](https://www.twilio.com/) (SMS) & [Nodemailer](https://nodemailer.com/) (Email)
--   **Logging**: [Pino](https://getpino.io/)
-
-### 🤖 Specialized Modules
--   **Admin Dashboard**: Dedicated portal for managing operations.
--   **AI Services**: Machine learning models for plastic image classification and optimization.
--   **IoT Integration**: Logic for connecting smart recycling hardware to the cloud.
--   **Docker**: Containerized deployment for consistent environments.
-
----
-
-## 🏗️ Project Structure
-
-```text
-plastic-recycle-platform/
-├── admin-dashboard/    # Management interface
-├── ai-services/        # ML/AI logic
-├── backend/            # Core API (Node.js/Express)
-├── frontend/           # User dashboard (Next.js)
-├── iot-integration/    # Hardware connectivity
-└── docker/             # Infrastructure configuration
-```
-
-## 🏁 Getting Started
-
-### Quick Start (All Services)
-You can now start all services (Backend, Frontend, and AI) with a single command from the root folder:
+## Useful commands
 
 ```powershell
-npm install
-npm start
+npm run dev:backend
+npm run dev:frontend
+npm run dev:ai
+npm run install-all
 ```
 
-### Manual Setup
-Or you can run them individually:
-
-1.  **Setup Backend**: Navigate to `/backend`, run `npm install`, and `npm run dev`.
-2.  **Setup Frontend**: Navigate to `/frontend`, run `npm install`, and `npm run dev`.
-3.  **Setup AI**: Navigate to `/ai-services` and run `python app.py`.
->>>>>>> f68518569d837d1fdd047cc0af8ac31f1f4f63a9
+Backend tests and linting can be run from `backend` with `npm test` and `npm run lint`. Frontend tests and linting can be run from `frontend` with `npm test` and `npm run lint`.
