@@ -139,52 +139,64 @@ class MockClient {
     }
 
     if (lowerText.includes('select first_name || \' \' || last_name as name')) {
-      return { rows: [
-        { name: 'Sarah Green', points: 5420, collected: 135.5, initials: 'SG' },
-        { name: 'Mike Ocean', points: 4890, collected: 122.0, initials: 'MO' },
-        { name: 'Emma Earth', points: 4560, collected: 114.0, initials: 'EE' },
-        { name: 'Leo Leaf', points: 4200, collected: 105.0, initials: 'LL' },
-        { name: 'Aria Air', points: 3850, collected: 96.2, initials: 'AA' },
-      ] };
+      return {
+        rows: this.db.users
+          .slice()
+          .sort((a, b) => (b.total_points_earned || 0) - (a.total_points_earned || 0))
+          .slice(0, 10)
+          .map((user) => ({
+            name: [user.first_name, user.last_name].filter(Boolean).join(' '),
+            points: user.total_points_earned || 0,
+            collected: user.total_plastic_kg || 0,
+          }))
+      };
     }
 
     if (lowerText.includes('select id, badge_type, badge_name, description, icon_url, earned_at from user_badges')) {
-      return { rows: [
-        { id: 'b1', badge_type: 'streak', badge_name: 'First Week Warrior', description: 'Active for 7 days', icon_url: '🏅', earned_at: new Date() }
-      ] };
+      return {
+        rows: (this.db.user_badges || []).filter((badge) => badge.user_id === params[0])
+      };
+    }
+
+    if (normalizedText.includes('count(c.id) filter (where c.status = \'pending\') as pending_collections')) {
+      const user = this.db.users.find((entry) => entry.id === params[0]);
+      return {
+        rows: user ? [{
+          current_points: user.current_points || 0,
+          verified_collections: 0,
+          verified_plastic_kg: 0,
+          pending_collections: 0,
+        }] : []
+      };
+    }
+
+    if (normalizedText.includes('left join collection_submissions c on c.user_id = u.id and c.status = \'verified\'')) {
+      const user = this.db.users.find((entry) => entry.id === params[0]);
+      return {
+        rows: user ? [{
+          first_name: user.first_name || '',
+          last_name: user.last_name || '',
+          verified_collections: 0,
+          verified_plastic_kg: 0,
+          latest_verification: null,
+        }] : []
+      };
     }
 
     if (lowerText.includes('select total_plastic_kg, co2_saved_kg, energy_saved_kwh, trees_saved, water_saved_liters')) {
-      const stats = this.db.impact_metrics.find(m => m.user_id === params[0]) || {
-        total_plastic_kg: 12.5,
-        co2_saved_kg: 31.25,
-        energy_saved_kwh: 1.25,
-        trees_saved: 0.012,
-        water_saved_liters: 25000
-      };
-      return { rows: [stats] };
+      const stats = this.db.impact_metrics.find(m => m.user_id === params[0]);
+      return { rows: stats ? [stats] : [] };
     }
 
     if (lowerText.includes('select id, points_transacted, transaction_type, reference_type, description, timestamp')) {
       const trans = this.db.transactions.filter(t => t.user_id === params[0])
         .slice(0, params[1] || 5);
-      return { rows: trans.length > 0 ? trans : [
-        { id: '1', points_transacted: 50, transaction_type: 'credit', reference_type: 'collection', description: 'Collected 2.5kg Plastic', timestamp: new Date() },
-        { id: '2', points_transacted: 100, transaction_type: 'credit', reference_type: 'badge', description: 'Unlocked First Week Warrior', timestamp: new Date(Date.now() - 86400000) }
-      ] };
+      return { rows: trans };
     }
 
     if (lowerText.includes('select id, email, phone_number, first_name, last_name, profile_image_url')) {
       const user = this.db.users.find(u => u.id === params[0]);
-      return { rows: user ? [user] : [{
-        id: params[0],
-        email: 'user@example.com',
-        first_name: 'Eco',
-        last_name: 'Warrior',
-        total_points_earned: 1250,
-        current_points: 1250,
-        total_plastic_kg: 45.5,
-      }] };
+      return { rows: user ? [user] : [] };
     }
 
     return { rows: [] };
@@ -200,7 +212,8 @@ class MockPool {
     this.db = {
       users: [],
       transactions: [],
-      impact_metrics: []
+      impact_metrics: [],
+      user_badges: []
     };
     logger.info('Initialized Mock Database Pool with Extended Support');
   }

@@ -1,6 +1,34 @@
 const express = require('express');
 const router = express.Router();
 const { authenticateToken, adminOnly } = require('../middleware/auth.middleware');
+const pool = require('../config/database');
+const logger = require('../utils/logger');
+
+router.get('/collections/pending', authenticateToken, adminOnly, async (req, res) => {
+  const client = await pool.connect();
+  if (pool.isMock()) {
+    client.release();
+    return res.status(503).json({ error: 'Collection review requires a configured PostgreSQL database.' });
+  }
+
+  try {
+    const result = await client.query(
+      `SELECT c.id, c.user_id, c.plastic_type, c.weight_kg, c.city, c.submitted_at,
+              u.first_name, u.last_name, u.email
+       FROM collection_submissions c
+       JOIN users u ON u.id = c.user_id
+       WHERE c.status = 'pending'
+       ORDER BY c.submitted_at ASC
+       LIMIT 100`
+    );
+    res.json(result.rows);
+  } catch (error) {
+    logger.error('Failed to fetch pending collection reviews:', error);
+    res.status(500).json({ error: 'Failed to fetch pending collection reviews.' });
+  } finally {
+    client.release();
+  }
+});
 
 // Get All Users
 router.get('/users', authenticateToken, adminOnly, async (req, res) => {

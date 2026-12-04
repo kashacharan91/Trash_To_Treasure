@@ -1,111 +1,69 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import Layout from '../components/Layout';
 import { useAuthStore } from '../lib/store';
 import apiClient from '../lib/api';
-import toast from 'react-hot-toast';
-import { AnimatedCounter, LivePulse } from '../components/LiveWidgets';
 import { useRealTimeProfile } from '../hooks/useRealTimeData';
 
-
+const tabs = ['payouts', 'badges', 'certificates'];
 
 export default function Rewards() {
-  const [activeTab, setActiveTab] = useState('coupons');
-  const { user, updateProfile } = useAuthStore();
-  const [rewards, setRewards] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('payouts');
+  const [badges, setBadges] = useState([]);
+  const [pointsPerRupee, setPointsPerRupee] = useState(10);
+  const [payoutMessage, setPayoutMessage] = useState('Loading payout availability...');
+  const { user } = useAuthStore();
 
-  // Real-time profile sync every 5 seconds
   useRealTimeProfile(5000);
 
-
   useEffect(() => {
-    fetchRewards();
-    syncUserInfo();
-  }, [activeTab]);
+    let active = true;
 
-  const syncUserInfo = async () => {
-    if (!user?.id) return;
-    try {
-      const { data } = await apiClient.get(`/users/${user.id}`);
-      updateProfile(data);
-    } catch (error) {
-      console.error('Failed to sync user info:', error);
-    }
-  };
-
-  const fetchRewards = async () => {
-    try {
-      setLoading(true);
-      if (activeTab === 'badges') {
-        const { data } = await apiClient.get(`/users/${user?.id}/badges`);
-        setRewards(data.map(b => ({
-          id: b.id,
-          title: b.badge_name,
-          category: 'badges',
-          icon: b.icon_url || '🏅',
-          unlocked: true,
-          description: b.description
-        })));
-      } else {
-        const { data } = await apiClient.get('/rewards');
-        // Filter based on activeTab if backend doesn't
-        setRewards(Array.isArray(data) ? data : [
-          { id: 1, title: 'Coffee Shop - 20% Off', points: '200', category: 'coupons', icon: '☕' },
-          { id: 2, title: 'Grocery Store - $5 Off', points: '350', category: 'coupons', icon: '🛒' },
-          { id: 3, title: 'Eco Store - 30% Off', points: '500', category: 'coupons', icon: '🌿' },
-          { id: 4, title: 'Restaurant - Free Meal', points: '1000', category: 'coupons', icon: '🍽️' },
-        ]);
+    async function loadTab() {
+      try {
+        if (activeTab === 'payouts') {
+          const { data } = await apiClient.get('/rewards');
+          if (active) {
+            setPointsPerRupee(data.pointsPerRupee);
+            setPayoutMessage(data.message);
+          }
+        } else if (activeTab === 'badges' && user?.id) {
+          const { data } = await apiClient.get(`/users/${user.id}/badges`);
+          if (active) setBadges(Array.isArray(data) ? data : []);
+        }
+      } catch (error) {
+        if (active && activeTab === 'payouts') {
+          setPayoutMessage(error.response?.data?.error || 'Could not load payout availability.');
+        }
       }
-    } catch (error) {
-      console.error('Failed to fetch rewards:', error);
-    } finally {
-      setLoading(false);
     }
-  };
 
-  const handleRedeem = async (rewardId) => {
-    try {
-      await apiClient.post('/rewards/redeem', { rewardId });
-      toast.success('Reward redeemed successfully! Check your email for details.');
-      // Refresh data
-      fetchRewards();
-      syncUserInfo();
-    } catch (error) {
-      toast.error(error.response?.data?.error || 'Redemption failed.');
-    }
-  };
-
-  const filtered = rewards.filter(r => r.category === activeTab);
-
+    loadTab();
+    return () => {
+      active = false;
+    };
+  }, [activeTab, user?.id]);
 
   return (
     <Layout>
-      <div className="space-y-12 animate-fade-in pb-20">
-        <div className="text-center space-y-6">
-          <h1 className="text-5xl font-black text-gray-900 tracking-tight">Rewards Center</h1>
-          <p className="text-gray-500 text-xl font-medium">Redeem your hard-earned points for exciting rewards!</p>
-          
-          <div className="inline-flex items-center space-x-3 bg-emerald-500 px-10 py-4 rounded-3xl text-white shadow-xl shadow-emerald-200">
-             <span className="text-2xl">⭐</span>
-             <span className="text-2xl font-black">
-               <AnimatedCounter value={user?.current_points || 0} /> Points
-             </span>
+      <div className="space-y-10 pb-20">
+        <header className="space-y-4 text-center">
+          <h1 className="text-4xl font-black text-gray-900">Rewards & Achievements</h1>
+          <p className="text-lg text-gray-500">New reports are automatically approved from self-reported details. Reported weights are not independently checked, even when points or achievements are awarded.</p>
+          <div className="inline-flex items-center gap-3 rounded-2xl bg-emerald-500 px-8 py-4 text-white shadow-lg">
+            <span className="text-2xl">⭐</span>
+            <span className="text-2xl font-black">{user?.current_points || 0} points</span>
           </div>
-          <div className="mt-3">
-            <LivePulse active label="Live balance" />
-          </div>
-        </div>
+        </header>
 
-        {/* Tabs */}
-        <div className="max-w-2xl mx-auto flex p-2 bg-gray-50 rounded-3xl border border-gray-100 mb-12">
-          {['coupons', 'badges', 'certificates'].map((tab) => (
+        <div className="mx-auto flex max-w-2xl rounded-2xl border border-gray-100 bg-gray-50 p-2">
+          {tabs.map((tab) => (
             <button
               key={tab}
+              type="button"
               onClick={() => setActiveTab(tab)}
-              className={`flex-1 py-4 text-sm font-bold rounded-2xl transition-all capitalize ${
-                activeTab === tab 
-                  ? 'bg-white text-emerald-600 shadow-md ring-1 ring-gray-100' 
-                  : 'text-gray-400 hover:text-gray-600'
+              className={`flex-1 rounded-xl py-3 text-sm font-bold capitalize ${
+                activeTab === tab ? 'bg-white text-emerald-700 shadow' : 'text-gray-500'
               }`}
             >
               {tab}
@@ -113,38 +71,59 @@ export default function Rewards() {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {filtered.map((item) => (
-            <div key={item.id} className="group bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm hover:shadow-2xl hover:-translate-y-2 transition-all flex items-center justify-between relative overflow-hidden">
-               {item.unlocked === false && <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] z-10 flex items-center justify-center font-bold text-gray-400 uppercase tracking-widest">Locked 🔒</div>}
-               
-               <div className="flex items-center space-x-6">
-                  <div className="h-16 w-16 bg-gray-50 rounded-2xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
-                     {item.icon}
-                  </div>
-                  <div className="space-y-1">
-                     <h3 className="text-lg font-black text-gray-800">{item.title}</h3>
-                     <p className="text-xs text-gray-400 font-medium">Valid at participating stores</p>
-                     {item.points && (
-                       <p className="text-sm font-black text-emerald-600 mt-2 bg-emerald-50 inline-block px-3 py-1 rounded-full">{item.points} points</p>
-                     )}
-                  </div>
-               </div>
-                {item.points && (
-                 <button 
-                  onClick={() => handleRedeem(item.id)}
-                  className="px-6 py-3 bg-emerald-500 text-white rounded-xl font-bold text-sm hover:bg-emerald-600 transition-all shadow-lg shadow-emerald-100">
-                    Redeem
-                 </button>
-                )}
-            </div>
-          ))}
-        </div>
+        {activeTab === 'payouts' && (
+          <section className="mx-auto max-w-2xl rounded-3xl border border-amber-200 bg-amber-50 p-8 text-center">
+            <div className="text-4xl">₹</div>
+            <h2 className="mt-3 text-2xl font-black text-gray-900">Cash payouts</h2>
+            <p className="mt-2 text-gray-600">
+              Current conversion: <strong>{pointsPerRupee} points = ₹1</strong>. Your balance is not cash until a payout is completed.
+            </p>
+            <p className="mt-4 rounded-xl bg-white p-4 text-sm text-amber-900">{payoutMessage}</p>
+            <button
+              type="button"
+              disabled
+              className="mt-6 cursor-not-allowed rounded-xl bg-gray-300 px-6 py-3 font-bold text-white"
+            >
+              Payouts unavailable
+            </button>
+          </section>
+        )}
 
-        {filtered.length === 0 && (
-          <div className="text-center py-20 text-gray-400 font-medium">
-             Coming soon! We're adding more {activeTab} every week.
-          </div>
+        {activeTab === 'badges' && (
+          <section className="mx-auto max-w-3xl">
+            {badges.length ? (
+              <div className="grid gap-5 sm:grid-cols-2">
+                {badges.map((badge) => (
+                  <article key={badge.id || badge.badge_type} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+                    <div className="text-3xl">{badge.icon_url || '🏅'}</div>
+                    <h2 className="mt-3 text-lg font-black text-gray-900">{badge.badge_name}</h2>
+                    <p className="mt-1 text-sm text-gray-500">{badge.description}</p>
+                    <p className="mt-3 text-xs font-semibold text-emerald-700">Earned from approved reports</p>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="rounded-2xl bg-gray-50 p-8 text-center text-gray-600">
+                No badges earned yet. Badges unlock from your self-reported collection entries.
+              </p>
+            )}
+          </section>
+        )}
+
+        {activeTab === 'certificates' && (
+          <section className="mx-auto max-w-2xl rounded-3xl border border-gray-100 bg-white p-8 text-center shadow-sm">
+            <div className="text-4xl">📜</div>
+            <h2 className="mt-3 text-2xl font-black text-gray-900">Collection achievement certificate</h2>
+            <p className="mt-2 text-gray-600">
+              Create a printable achievement certificate from your collection records. Figures are based on self-reported details and do not certify recycling outcomes or independent verification.
+            </p>
+            <Link
+              href="/certificate"
+              className="mt-6 inline-flex rounded-xl bg-emerald-600 px-6 py-3 font-bold text-white hover:bg-emerald-700"
+            >
+              View certificate
+            </Link>
+          </section>
         )}
       </div>
     </Layout>

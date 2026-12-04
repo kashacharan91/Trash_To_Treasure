@@ -1,6 +1,22 @@
 const express = require('express');
 const router = express.Router();
 const { authenticateToken, centerRole } = require('../middleware/auth.middleware');
+const logger = require('../utils/logger');
+const { findNearbyCenters } = require('../services/openstreetmap.service');
+
+router.get('/nearby', async (req, res) => {
+  const city = typeof req.query.city === 'string' ? req.query.city.trim() : '';
+  if (!city || city.length > 100) {
+    return res.status(400).json({ error: 'Provide a city name of up to 100 characters.' });
+  }
+
+  try {
+    res.json(await findNearbyCenters(city));
+  } catch (error) {
+    logger.error('Failed to find nearby recycling centers:', error);
+    res.status(error.statusCode || 502).json({ error: error.message });
+  }
+});
 
 // Register Recycling Center
 router.post('/register', authenticateToken, async (req, res) => {

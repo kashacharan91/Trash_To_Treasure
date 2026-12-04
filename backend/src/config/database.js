@@ -53,5 +53,6 @@ module.exports = {
   },
   on: (event, handler) => {
     if (actualPool) actualPool.on(event, handler);
-  }
+  },
+  isMock: () => useMock
 };

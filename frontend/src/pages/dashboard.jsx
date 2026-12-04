@@ -15,8 +15,6 @@ export default function Dashboard() {
   const [sparklineData, setSparklineData] = useState({
     points: [0],
     plastic: [0],
-    energy: [0],
-    water: [0],
   });
 
   // Real-time profile sync every 8 seconds
@@ -34,19 +32,15 @@ export default function Dashboard() {
 
       setStats({
         points: user?.total_points_earned || user?.current_points || 0,
-        plastic: parseFloat(user?.total_plastic_kg) || parseFloat(s.total_plastic_kg) || 0,
-        energy: parseFloat(s.energy_saved_kwh) || 0,
-        water: parseFloat(s.water_saved_liters) || 0,
-        co2: parseFloat(s.co2_saved_kg) || 0,
-        trees: parseFloat(s.trees_saved) || 0,
+        plastic: Number(s.verified_plastic_kg) || 0,
+        verifiedCollections: Number(s.verified_collections) || 0,
+        pendingCollections: Number(s.pending_collections) || 0,
       });
 
       // Accumulate sparkline data (keep last 12 points)
       setSparklineData(prev => ({
         points: [...prev.points, user?.total_points_earned || 0].slice(-12),
-        plastic: [...prev.plastic, parseFloat(s.total_plastic_kg) || 0].slice(-12),
-        energy: [...prev.energy, parseFloat(s.energy_saved_kwh) || 0].slice(-12),
-        water: [...prev.water, parseFloat(s.water_saved_liters) || 0].slice(-12),
+        plastic: [...prev.plastic, Number(s.verified_plastic_kg) || 0].slice(-12),
       }));
 
       // Fetch transactions
@@ -87,9 +81,9 @@ export default function Dashboard() {
 
   const statCards = stats ? [
     { label: 'Total Points', value: stats.points, icon: '⭐', color: 'bg-amber-50 text-amber-600', border: 'border-amber-100', sparkline: sparklineData.points, sparkColor: '#f59e0b' },
-    { label: 'Plastic Collected', value: stats.plastic, icon: '♻️', suffix: ' kg', decimals: 1, color: 'bg-emerald-50 text-emerald-600', border: 'border-emerald-100', sparkline: sparklineData.plastic, sparkColor: '#10b981' },
-    { label: 'Energy Saved', value: stats.energy, icon: '⚡', suffix: ' kWh', decimals: 1, color: 'bg-blue-50 text-blue-600', border: 'border-blue-100', sparkline: sparklineData.energy, sparkColor: '#3b82f6' },
-    { label: 'Water Saved', value: stats.water, icon: '💧', suffix: ' L', color: 'bg-purple-50 text-purple-600', border: 'border-purple-100', sparkline: sparklineData.water, sparkColor: '#8b5cf6' },
+    { label: 'Reported Plastic', value: stats.plastic, icon: '♻️', suffix: ' kg', decimals: 1, color: 'bg-emerald-50 text-emerald-600', border: 'border-emerald-100', sparkline: sparklineData.plastic, sparkColor: '#10b981' },
+    { label: 'Approved Reports', value: stats.verifiedCollections, icon: '✅', color: 'bg-blue-50 text-blue-600', border: 'border-blue-100', sparkline: [stats.verifiedCollections], sparkColor: '#3b82f6' },
+    { label: 'Pending Review', value: stats.pendingCollections, icon: '⏳', color: 'bg-amber-50 text-amber-600', border: 'border-amber-100', sparkline: [stats.pendingCollections], sparkColor: '#f59e0b' },
   ] : [];
 
   if (loading) {
@@ -112,7 +106,7 @@ export default function Dashboard() {
             <h1 className="text-4xl font-black text-gray-900 tracking-tight">
               Welcome back, {user?.first_name || 'Eco Warrior'}! 🌱
             </h1>
-            <p className="text-gray-500 text-lg">Track your live progress and environmental impact.</p>
+            <p className="text-gray-500 text-lg">Track self-reported collection entries and points awarded.</p>
           </div>
           <div className="flex items-center space-x-4">
             <LivePulse active={!syncing} label={syncing ? 'Syncing' : 'Live'} />
@@ -149,31 +143,26 @@ export default function Dashboard() {
           ))}
         </div>
 
-        {/* Environmental Impact Bar */}
+        {/* Approved activity summary */}
         <div className="bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 rounded-[2rem] p-6 md:p-8 text-white shadow-xl shadow-emerald-200/30">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
             <div className="space-y-1">
-              <p className="text-emerald-100 text-xs font-bold uppercase tracking-widest">🌍 Your Environmental Impact</p>
-              <h3 className="text-2xl font-black">You're making a real difference!</h3>
+              <p className="text-emerald-100 text-xs font-bold uppercase tracking-widest">♻️ Self-reported collection activity</p>
+              <h3 className="text-2xl font-black">Points are based on reported details.</h3>
+              <p className="text-sm text-emerald-50">New entries are auto-approved from self-reported weights; details are not independently verified. Environmental savings are not estimated.</p>
             </div>
             <div className="flex space-x-6 md:space-x-10">
               <div className="text-center">
                 <p className="text-3xl font-black">
-                  <AnimatedCounter value={stats?.co2 || 0} decimals={1} />
-                </p>
-                <p className="text-emerald-100 text-[10px] font-bold uppercase tracking-widest">kg CO₂ Saved</p>
-              </div>
-              <div className="text-center">
-                <p className="text-3xl font-black">
-                  <AnimatedCounter value={stats?.trees || 0} decimals={3} />
-                </p>
-                <p className="text-emerald-100 text-[10px] font-bold uppercase tracking-widest">Trees Saved</p>
-              </div>
-              <div className="text-center">
-                <p className="text-3xl font-black">
                   <AnimatedCounter value={stats?.plastic || 0} decimals={1} />
                 </p>
-                <p className="text-emerald-100 text-[10px] font-bold uppercase tracking-widest">kg Recycled</p>
+                <p className="text-emerald-100 text-[10px] font-bold uppercase tracking-widest">kg reported</p>
+              </div>
+              <div className="text-center">
+                <p className="text-3xl font-black">
+                  <AnimatedCounter value={stats?.verifiedCollections || 0} />
+                </p>
+                <p className="text-emerald-100 text-[10px] font-bold uppercase tracking-widest">approved entries</p>
               </div>
             </div>
           </div>

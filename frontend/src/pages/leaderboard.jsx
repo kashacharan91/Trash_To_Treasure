@@ -14,17 +14,18 @@ export default function Leaderboard() {
     try {
       if (topThree.length === 0) setLoading(true);
       const { data } = await apiClient.get('/gamification/leaderboard');
-      const sortedData = Array.isArray(data) ? data : [
-        { name: 'Sarah Green', points: '5420', collected: '135.5', initials: 'SG' },
-        { name: 'Mike Ocean', points: '4890', collected: '122.0', initials: 'MO' },
-        { name: 'Emma Earth', points: '4560', collected: '114.0', initials: 'EE' },
-        { name: 'Leo Leaf', points: '4200', collected: '105.0', initials: 'LL' },
-        { name: 'Aria Air', points: '3850', collected: '96.2', initials: 'AA' },
-        { name: 'River Flow', points: '3500', collected: '87.5', initials: 'RF' },
-        { name: 'Solar Sun', points: '3100', collected: '77.5', initials: 'SS' },
-      ];
+      const sortedData = Array.isArray(data) ? data : [];
       
-      setTopThree(sortedData.slice(0, 3).map((u, i) => ({ ...u, rank: i + 1 })));
+      setTopThree(sortedData.slice(0, 3).map((u, i) => ({
+        ...u,
+        rank: i + 1,
+        initials: u.initials || (u.name || '')
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0].toUpperCase())
+          .join(''),
+      })));
       setOthers(sortedData.slice(3));
     } catch (error) {
       console.error('Failed to fetch leaderboard:', error);
@@ -39,7 +40,7 @@ export default function Leaderboard() {
     return () => clearInterval(interval);
   }, [fetchLeaderboard]);
 
-  if (loading || topThree.length < 3) return <Layout><div className="py-20 text-center">Loading Leaderboard...</div></Layout>;
+  if (loading) return <Layout><div className="py-20 text-center">Loading leaderboard...</div></Layout>;
 
 
   return (
@@ -48,10 +49,12 @@ export default function Leaderboard() {
         <div className="text-center space-y-4">
           <h1 className="text-5xl font-black text-gray-900 tracking-tight">Community Leaderboard</h1>
           <p className="text-gray-500 text-xl font-medium">See how you rank among fellow eco-warriors in your community.</p>
+          <p className="text-sm text-gray-400">Points are based on self-reported collection details and are not independently verified.</p>
           <div className="flex justify-center"><LivePulse active label="Updates every 10s" /></div>
         </div>
 
-        {/* Podium */}
+        {/* Podium is shown only when the database has three ranked participants. */}
+        {topThree.length === 3 && (
         <div className="max-w-4xl mx-auto flex flex-col md:flex-row items-end justify-center space-y-10 md:space-y-0 md:space-x-4 pt-20">
           {/* Second Place */}
           <div className="flex-1 w-full order-2 md:order-1">
@@ -92,18 +95,18 @@ export default function Leaderboard() {
             </div>
           </div>
         </div>
+        )}
 
         {/* Rankings List */}
         <div className="max-w-4xl mx-auto bg-white rounded-[3rem] border border-gray-100 shadow-sm overflow-hidden">
           <div className="p-8 border-b border-gray-50 flex justify-between items-center">
-             <h3 className="text-xl font-black text-gray-900">Full Rankings</h3>
-             <div className="flex space-x-2">
-                <span className="px-4 py-2 bg-gray-50 rounded-xl text-xs font-bold text-gray-400 uppercase tracking-widest">Global</span>
-                <span className="px-4 py-2 bg-emerald-50 rounded-xl text-xs font-bold text-emerald-600 uppercase tracking-widest">Local</span>
-             </div>
+             <h3 className="text-xl font-black text-gray-900">Rankings by points awarded</h3>
           </div>
           
           <div className="divide-y divide-gray-50">
+            {[...topThree, ...others].length === 0 && (
+              <p className="p-8 text-center text-gray-500">No participants are ranked yet.</p>
+            )}
             {[...topThree, ...others].map((user, i) => (
               <div key={user.name} className="p-6 flex items-center justify-between hover:bg-gray-50 transition-colors">
                  <div className="flex items-center space-x-4">
@@ -113,7 +116,7 @@ export default function Leaderboard() {
                     </div>
                     <div>
                       <p className="text-sm font-black text-gray-800">{user.name}</p>
-                      <p className="text-[10px] text-gray-400 font-medium">🍃 {user.collected}kg collected</p>
+                      <p className="text-[10px] text-gray-400 font-medium">🍃 {user.collected}kg reported</p>
                     </div>
                  </div>
                  <div className="flex items-center space-x-4">

@@ -20,6 +20,7 @@ export default function Layout({ children }) {
     { name: 'Rewards', href: '/rewards' },
     { name: 'Leaderboard', href: '/leaderboard' },
     { name: 'NGO Dashboard', href: '/ngo' },
+    ...(user?.role === 'admin' ? [{ name: 'Review Collections', href: '/admin' }] : []),
   ];
 
   return (

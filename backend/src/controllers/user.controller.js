@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const logger = require('../utils/logger');
+const crypto = require('crypto');
 
 class UserController {
   // Get User Profile
@@ -97,38 +98,76 @@ class UserController {
       const { userId } = req.params;
       
       const result = await client.query(
-        `SELECT total_plastic_kg, co2_saved_kg, energy_saved_kwh, trees_saved, water_saved_liters
-         FROM impact_metrics 
-         WHERE user_id = $1
-         ORDER BY month_year DESC LIMIT 1`,
+        `SELECT u.current_points,
+                COUNT(c.id) FILTER (WHERE c.status = 'verified') AS verified_collections,
+                COALESCE(SUM(c.weight_kg) FILTER (WHERE c.status = 'verified'), 0) AS verified_plastic_kg,
+                COUNT(c.id) FILTER (WHERE c.status = 'pending') AS pending_collections
+         FROM users u
+         LEFT JOIN collection_submissions c ON c.user_id = u.id
+         WHERE u.id = $1
+         GROUP BY u.id`,
         [userId]
       );
 
-      // If no specific metrics in impact_metrics, return from users table
       if (result.rows.length === 0) {
-        const userResult = await client.query(
-          'SELECT total_plastic_kg, current_points FROM users WHERE id = $1',
-          [userId]
-        );
-        
-        if (userResult.rows.length === 0) {
-          return res.status(404).json({ error: 'User not found' });
-        }
-
-        const user = userResult.rows[0];
-        return res.json({
-          total_plastic_kg: user.total_plastic_kg,
-          co2_saved_kg: user.total_plastic_kg * 2.5,
-          energy_saved_kwh: user.total_plastic_kg * 0.1,
-          trees_saved: user.total_plastic_kg * 0.001,
-          water_saved_liters: user.total_plastic_kg * 2000
-        });
+        return res.status(404).json({ error: 'User not found' });
       }
 
       res.json(result.rows[0]);
     } catch (error) {
       logger.error(`Get stats error for user ${req.params.userId}:`, error);
       res.status(500).json({ error: 'Failed to fetch statistics' });
+    } finally {
+      client.release();
+    }
+  }
+
+  static async getCertificate(req, res) {
+    const client = await pool.connect();
+    try {
+      const { userId } = req.params;
+      const result = await client.query(
+        `SELECT u.first_name, u.last_name,
+                COUNT(c.id) AS verified_collections,
+                COALESCE(SUM(c.weight_kg), 0) AS verified_plastic_kg,
+                MAX(c.reviewed_at) AS latest_verification
+         FROM users u
+         LEFT JOIN collection_submissions c
+           ON c.user_id = u.id AND c.status = 'verified'
+         WHERE u.id = $1
+         GROUP BY u.id`,
+        [userId]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      const user = result.rows[0];
+      const verifiedCollections = Number(user.verified_collections) || 0;
+      if (!verifiedCollections) {
+        return res.status(404).json({ error: 'A certificate is available after your first approved collection report.' });
+      }
+
+      const verifiedKg = Number(Number(user.verified_plastic_kg).toFixed(2));
+      const certificateHash = crypto
+        .createHash('sha256')
+        .update(`${userId}:${verifiedCollections}:${verifiedKg}:${user.latest_verification.toISOString()}`)
+        .digest('hex')
+        .slice(0, 16)
+        .toUpperCase();
+
+      res.json({
+        certificateId: `TT-${certificateHash}`,
+        name: [user.first_name, user.last_name].filter(Boolean).join(' ') || 'Trash To Treasure participant',
+        verifiedCollections,
+        verifiedPlasticKg: verifiedKg,
+        issuedAt: user.latest_verification,
+        status: 'Platform-issued achievement based on collection records; reported details and recycling outcomes are not certified or independently verified.',
+      });
+    } catch (error) {
+      logger.error(`Get certificate error for user ${req.params.userId}:`, error);
+      res.status(500).json({ error: 'Failed to generate certificate' });
     } finally {
       client.release();
     }

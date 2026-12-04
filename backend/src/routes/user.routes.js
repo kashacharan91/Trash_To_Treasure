@@ -15,6 +15,9 @@ router.get('/:userId/wallet', authenticateToken, isOwner, UserController.getWall
 // Get User Statistics
 router.get('/:userId/stats', authenticateToken, isOwner, UserController.getStats);
 
+// Generate a platform-issued certificate from verified collection records.
+router.get('/:userId/certificate', authenticateToken, isOwner, UserController.getCertificate);
+
 // Get Transactions
 router.get('/:userId/transactions', authenticateToken, isOwner, UserController.getTransactions);
 
