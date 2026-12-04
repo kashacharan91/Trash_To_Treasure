@@ -24,23 +24,41 @@ class MockClient {
     }
 
     if (lowerText.startsWith('insert into users')) {
-      // Very crude insert parser
-      const user = {
-        id: params[0],
-        email: params[1],
-        phone_number: params[2],
-        password_hash: params[3],
-        first_name: params[4],
-        last_name: params[5],
-        city: params[6],
-        latitude: params[7],
-        longitude: params[8],
-        role: params[9],
-        is_verified: params[10],
-        current_points: 0,
-        total_points_earned: 0,
-        total_plastic_kg: 0
-      };
+      let user;
+      if (params.length === 8) {
+        // Google OAuth Insert Mapping
+        user = {
+          id: params[0],
+          google_id: params[1],
+          email: params[2],
+          first_name: params[3],
+          last_name: params[4],
+          profile_image_url: params[5],
+          role: params[6],
+          is_verified: params[7],
+          current_points: 0,
+          total_points_earned: 0,
+          total_plastic_kg: 0
+        };
+      } else {
+        // Regular Signup Mapping
+        user = {
+          id: params[0],
+          email: params[1],
+          phone_number: params[2],
+          password_hash: params[3],
+          first_name: params[4],
+          last_name: params[5],
+          city: params[6],
+          latitude: params[7],
+          longitude: params[8],
+          role: params[9],
+          is_verified: params[10],
+          current_points: 0,
+          total_points_earned: 0,
+          total_plastic_kg: 0
+        };
+      }
       this.db.users.push(user);
       return { rows: [user] };
     }
@@ -67,6 +85,18 @@ class MockClient {
         user.submissions_count = (user.submissions_count || 0) + 1;
       }
       return { rows: [user] };
+    }
+
+    if (normalizedText.includes('update users set first_name = coalesce($1, first_name)')) {
+      const userId = params[6];
+      let user = this.db.users.find(u => u.id === userId);
+      if (user) {
+        if (params[0]) user.first_name = params[0];
+        if (params[1]) user.last_name = params[1];
+        if (params[2]) user.city = params[2];
+        if (params[3]) user.state = params[3];
+      }
+      return { rows: user ? [user] : [] };
     }
 
     if (normalizedText.startsWith('insert into transactions')) {

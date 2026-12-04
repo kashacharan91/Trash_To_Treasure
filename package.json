@@ -11,5 +11,8 @@
     },
     "devDependencies": {
         "concurrently": "^8.2.2"
+    },
+    "dependencies": {
+        "docx": "^8.5.0"
     }
 }

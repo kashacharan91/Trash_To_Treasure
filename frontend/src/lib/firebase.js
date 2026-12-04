@@ -2,12 +2,12 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: "AIzaSyDRLjgJgNTZd9c2jlyo7ObnZNQ2Lbweohk",
+  authDomain: "plastic-e3b93.firebaseapp.com",
+  projectId: "plastic-e3b93",
+  storageBucket: "plastic-e3b93.firebasestorage.app",
+  messagingSenderId: "817603735793",
+  appId: "1:817603735793:web:33e481e37c443d8c63f950"
 };
 
 // Initialize Firebase only if API key is present
