@@ -29,7 +29,7 @@ app.use(express.urlencoded({ limit: '10mb', extended: true }));
 // Rate Limiting
 const limiter = rateLimit({
   windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
-  max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 500, // Increased for polling
+  max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 500,
   message: 'Too many requests from this IP, please try again later.',
   standardHeaders: true,
   legacyHeaders: false,
@@ -68,10 +68,8 @@ app.use((req, res) => {
 // Error Handler
 app.use((err, req, res, next) => {
   logger.error(err);
-
   const statusCode = err.statusCode || 500;
   const message = err.message || 'Internal Server Error';
-
   res.status(statusCode).json({
     error: message,
     statusCode,
@@ -81,7 +79,7 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Initialize the real PostgreSQL schema before accepting API requests.
+// Initialize PostgreSQL schema before accepting API requests.
 const PORT = process.env.PORT || process.env.SERVER_PORT || 3000;
 let server;
 
@@ -94,20 +92,23 @@ async function startServer() {
       logger.info(`Database: ${process.env.DB_HOST}:${process.env.DB_PORT}/${process.env.DB_NAME}`);
     });
   } catch (err) {
-    logger.error('Database initialization failed; server will not start:', err.message);
+    logger.error(`Database initialization failed: ${err.stack || err.message || String(err)}`);
     process.exit(1);
   }
 }
 
 startServer();
 
-// Graceful Shutdown
 process.on('SIGTERM', () => {
   logger.info('SIGTERM received, shutting down gracefully');
-  server.close(() => {
-    logger.info('Server shut down');
+  if (server) {
+    server.close(() => {
+      logger.info('Server shut down');
+      process.exit(0);
+    });
+  } else {
     process.exit(0);
-  });
+  }
 });
 
 module.exports = { app, server };
