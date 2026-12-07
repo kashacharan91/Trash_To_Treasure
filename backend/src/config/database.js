@@ -54,5 +54,28 @@ module.exports = {
   on: (event, handler) => {
     if (actualPool) actualPool.on(event, handler);
   },
-  isMock: () => useMock
+  isMock: () => useMock,
+  initializeSchema: async () => {
+    if (!actualPool) throw new Error('PostgreSQL pool is not initialized');
+
+    const fs = require('fs');
+    const path = require('path');
+    const schemaPath = path.join(__dirname, '../../schema.sql');
+    const schema = fs.readFileSync(schemaPath, 'utf8');
+
+    // Use the real PostgreSQL pool directly. Never silently migrate a mock database.
+    const client = await actualPool.connect();
+    try {
+      await client.query(schema);
+      const verification = await client.query(
+        "SELECT to_regclass('public.users') AS users_table, to_regclass('public.impact_metrics') AS impact_metrics_table"
+      );
+      if (!verification.rows[0].users_table || !verification.rows[0].impact_metrics_table) {
+        throw new Error('Schema verification failed: required tables are missing');
+      }
+      logger.info('PostgreSQL schema initialized and verified successfully');
+    } finally {
+      client.release();
+    }
+  }
 };
