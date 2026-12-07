@@ -7,6 +7,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const pinoHttp = require('pino-http');
 const logger = require('./utils/logger');
+const database = require('./config/database');
 
 // Initialize Express
 const app = express();
@@ -80,13 +81,25 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start Server
+// Initialize the real PostgreSQL schema before accepting API requests.
 const PORT = process.env.PORT || process.env.SERVER_PORT || 3000;
-const server = app.listen(PORT, () => {
-  logger.info(`Server running on port ${PORT}`);
-  logger.info(`Environment: ${process.env.NODE_ENV}`);
-  logger.info(`Database: ${process.env.DB_HOST}:${process.env.DB_PORT}/${process.env.DB_NAME}`);
-});
+let server;
+
+async function startServer() {
+  try {
+    await database.initializeSchema();
+    server = app.listen(PORT, () => {
+      logger.info(`Server running on port ${PORT}`);
+      logger.info(`Environment: ${process.env.NODE_ENV}`);
+      logger.info(`Database: ${process.env.DB_HOST}:${process.env.DB_PORT}/${process.env.DB_NAME}`);
+    });
+  } catch (err) {
+    logger.error('Database initialization failed; server will not start:', err.message);
+    process.exit(1);
+  }
+}
+
+startServer();
 
 // Graceful Shutdown
 process.on('SIGTERM', () => {
